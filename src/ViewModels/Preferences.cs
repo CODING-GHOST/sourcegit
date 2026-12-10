@@ -135,6 +135,16 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _maxHistoryCommits, value);
         }
 
+        public bool ShowOnlySelectedBranches
+        {
+            get => _showOnlySelectedBranches;
+            set
+            {
+                if (SetProperty(ref _showOnlySelectedBranches, value))
+                    Save();
+            }
+        }
+
         public int SubjectGuideLength
         {
             get => _subjectGuideLength;
@@ -807,6 +817,7 @@ namespace SourceGit.ViewModels
         private LayoutInfo _layout = new();
 
         private int _maxHistoryCommits = 20000;
+        private bool _showOnlySelectedBranches;
         private int _subjectGuideLength = 50;
         private bool _useFixedTabWidth = true;
         private bool _useAutoHideScrollBars = true;

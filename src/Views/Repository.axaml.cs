@@ -90,6 +90,9 @@ namespace SourceGit.Views
         {
             base.OnLoaded(e);
             UpdateLeftSidebarLayout();
+
+            if (DataContext is ViewModels.Repository repo)
+                UpdateHistoryBranchSelection(repo);
         }
 
         private async void OnOpenConfigure(object sender, RoutedEventArgs e)
@@ -133,7 +136,7 @@ namespace SourceGit.Views
 
         private void OnPinnedBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
-            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true })
+            if (!PinnedBranchTree.HasSelection || DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true })
                 return;
 
             LocalBranchTree.UnselectAll();
@@ -143,28 +146,32 @@ namespace SourceGit.Views
 
         private void OnLocalBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
-            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true } repo)
-            {
-                UpdateHistoryBranchSelection(repo, true);
+            if (DataContext is not ViewModels.Repository repo)
                 return;
+
+            if (!repo.ShowOnlySelectedBranches && LocalBranchTree.HasSelection)
+            {
+                PinnedBranchTree.UnselectAll();
+                RemoteBranchTree.UnselectAll();
+                TagsList.UnselectAll();
             }
 
-            PinnedBranchTree.UnselectAll();
-            RemoteBranchTree.UnselectAll();
-            TagsList.UnselectAll();
+            UpdateHistoryBranchSelection(repo);
         }
 
         private void OnRemoteBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
-            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true } repo)
-            {
-                UpdateHistoryBranchSelection(repo, true);
+            if (DataContext is not ViewModels.Repository repo)
                 return;
+
+            if (!repo.ShowOnlySelectedBranches && RemoteBranchTree.HasSelection)
+            {
+                PinnedBranchTree.UnselectAll();
+                LocalBranchTree.UnselectAll();
+                TagsList.UnselectAll();
             }
 
-            PinnedBranchTree.UnselectAll();
-            LocalBranchTree.UnselectAll();
-            TagsList.UnselectAll();
+            UpdateHistoryBranchSelection(repo);
         }
 
         private void OnTagsSelectionChanged(object _1, RoutedEventArgs _2)
@@ -177,17 +184,10 @@ namespace SourceGit.Views
             RemoteBranchTree.UnselectAll();
         }
 
-        // Apply both trees' current selections when the checkbox is toggled.
-        private void OnShowOnlySelectedBranchesClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is CheckBox checkBox && DataContext is ViewModels.Repository repo)
-                UpdateHistoryBranchSelection(repo, checkBox.IsChecked == true);
-        }
-
         // Pass the selected refs from both trees to the history query.
-        private void UpdateHistoryBranchSelection(ViewModels.Repository repo, bool enabled)
+        private void UpdateHistoryBranchSelection(ViewModels.Repository repo)
         {
-            repo.UpdateHistoryBranchSelection(enabled, LocalBranchTree.GetSelectedBranchRefs(), RemoteBranchTree.GetSelectedBranchRefs());
+            repo.UpdateHistoryBranchSelection(LocalBranchTree.GetSelectedBranchRefs(), RemoteBranchTree.GetSelectedBranchRefs());
         }
 
         private void OnWorktreeContextRequested(object sender, ContextRequestedEventArgs e)

@@ -834,9 +834,8 @@
                       <CheckBox Grid.Column="2"
                                 Margin="8,0"
                                 VerticalAlignment="Center"
-                                IsChecked="{Binding ShowOnlySelectedBranches, Mode=OneWay}"
-                                Content="{DynamicResource Text.Repository.FilterCommits.OnlySelected}"
-                                Click="OnShowOnlySelectedBranchesClick"/>
+                                IsChecked="{Binding ShowOnlySelectedBranches, Mode=TwoWay}"
+                                Content="{DynamicResource Text.Repository.FilterCommits.OnlySelected}"/>
 
                       <ToggleButton Grid.Column="3"
                                     Classes="filter_expander"

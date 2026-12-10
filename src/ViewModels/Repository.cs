@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -72,8 +73,8 @@ namespace SourceGit.ViewModels
 
         public bool ShowOnlySelectedBranches
         {
-            get => _showOnlySelectedBranches;
-            private set => SetProperty(ref _showOnlySelectedBranches, value);
+            get => Preferences.Instance.ShowOnlySelectedBranches;
+            set => Preferences.Instance.ShowOnlySelectedBranches = value;
         }
 
         public bool IsHistoryFiltersCollapsed
@@ -566,11 +567,14 @@ namespace SourceGit.ViewModels
             _selectedViewIndex = Preferences.Instance.ShowLocalChangesByDefault ? 1 : 0;
             _lastFetchTime = DateTime.Now;
             _autoFetchTimer = new Timer(AutoFetchByTimer, null, 5000, 5000);
+            Preferences.Instance.PropertyChanged += OnPreferencesPropertyChanged;
             RefreshAll();
         }
 
         public void Close()
         {
+            Preferences.Instance.PropertyChanged -= OnPreferencesPropertyChanged;
+
             var commitMessage = _workingCopy.CommitMessage;
             if (!string.IsNullOrEmpty(commitMessage) && _workingCopy.InProgressContext != null)
             {
@@ -1092,16 +1096,25 @@ namespace SourceGit.ViewModels
             }
         }
 
-        // Keep selection-based history separate from the saved branch and tag filters.
-        public void UpdateHistoryBranchSelection(bool enabled, string[] local, string[] remote)
+        // Track this repository's selected refs even while the global filter is off.
+        public void UpdateHistoryBranchSelection(string[] local, string[] remote)
         {
-            if (enabled == ShowOnlySelectedBranches &&
-                (!enabled || (_selectedLocalBranches.SequenceEqual(local) && _selectedRemoteBranches.SequenceEqual(remote))))
+            if (_selectedLocalBranches.SequenceEqual(local) && _selectedRemoteBranches.SequenceEqual(remote))
                 return;
 
-            _selectedLocalBranches = enabled ? local : [];
-            _selectedRemoteBranches = enabled ? remote : [];
-            ShowOnlySelectedBranches = enabled;
+            _selectedLocalBranches = local;
+            _selectedRemoteBranches = remote;
+            if (ShowOnlySelectedBranches)
+                RefreshCommits();
+        }
+
+        // Refresh every open repository after the shared history filter changes.
+        private void OnPreferencesPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(Preferences.ShowOnlySelectedBranches))
+                return;
+
+            OnPropertyChanged(nameof(ShowOnlySelectedBranches));
             RefreshCommits();
         }
 
@@ -2119,7 +2132,6 @@ namespace SourceGit.ViewModels
         private Models.RepositorySettings _settings = null;
         private Models.RepositoryUIStates _uiStates = null;
         private Models.FilterMode _historyFilterMode = Models.FilterMode.None;
-        private bool _showOnlySelectedBranches = false;
         private string[] _selectedLocalBranches = [];
         private string[] _selectedRemoteBranches = [];
         private bool _hasAllowedSignersFile = false;

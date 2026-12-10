@@ -360,6 +360,8 @@ namespace SourceGit.Views
             BranchesPresenter.SelectedItem = null;
         }
 
+        public bool HasSelection => BranchesPresenter.SelectedItem != null;
+
         // Return exact Git refs for selected branch rows, skipping grouping rows.
         public string[] GetSelectedBranchRefs()
         {
@@ -381,6 +383,7 @@ namespace SourceGit.Views
             if (idx == -1)
                 return;
 
+            var selectedCount = BranchesPresenter.SelectedItems.Count;
             _disableSelectionChangingEvent = true;
             node.IsExpanded = !node.IsExpanded;
 
@@ -411,7 +414,7 @@ namespace SourceGit.Views
             RaiseEvent(new RoutedEventArgs(RowsChangedEvent));
             _disableSelectionChangingEvent = false;
 
-            if (repo is { ShowOnlySelectedBranches: true })
+            if (selectedCount != BranchesPresenter.SelectedItems.Count)
                 RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
         }
 
@@ -511,16 +514,9 @@ namespace SourceGit.Views
                     node.IsSelected = false;
             }
 
-            var selected = BranchesPresenter.SelectedItems;
-            if (selected == null || selected.Count == 0)
-            {
-                if (repo.ShowOnlySelectedBranches)
-                    RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
+            if (HasSelection)
+                UpdateSelectedRowCorners();
 
-                return;
-            }
-
-            UpdateSelectedRowCorners();
             RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
         }
 
