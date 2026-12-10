@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Collections;
@@ -359,16 +360,29 @@ namespace SourceGit.Views
             BranchesPresenter.SelectedItem = null;
         }
 
+        // Return exact Git refs for selected branch rows, skipping grouping rows.
+        public string[] GetSelectedBranchRefs()
+        {
+            return BranchesPresenter.SelectedItems
+                .OfType<ViewModels.BranchTreeNode>()
+                .Select(node => node.Backend)
+                .OfType<Models.Branch>()
+                .Where(branch => !branch.IsDetachedHead)
+                .Select(branch => branch.FullName)
+                .Order(StringComparer.Ordinal)
+                .ToArray();
+        }
+
         public void ToggleNodeIsExpanded(ViewModels.BranchTreeNode node)
         {
-            _disableSelectionChangingEvent = true;
-            node.IsExpanded = !node.IsExpanded;
-
             var rows = Rows;
             var depth = node.Depth;
             var idx = rows.IndexOf(node);
             if (idx == -1)
                 return;
+
+            _disableSelectionChangingEvent = true;
+            node.IsExpanded = !node.IsExpanded;
 
             if (node.IsExpanded)
             {
@@ -396,6 +410,9 @@ namespace SourceGit.Views
 
             RaiseEvent(new RoutedEventArgs(RowsChangedEvent));
             _disableSelectionChangingEvent = false;
+
+            if (repo is { ShowOnlySelectedBranches: true })
+                RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
         }
 
         protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -412,6 +429,9 @@ namespace SourceGit.Views
 
             if (change.Property == NodesProperty)
             {
+                var keepSelection = DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true };
+                var selectedRefs = keepSelection ? GetSelectedBranchRefs().ToHashSet(StringComparer.Ordinal) : null;
+                _disableSelectionChangingEvent = keepSelection;
                 Rows.Clear();
 
                 if (_nodes is { Count: > 0 })
@@ -419,6 +439,22 @@ namespace SourceGit.Views
                     var rows = new List<ViewModels.BranchTreeNode>();
                     MakeRows(rows, _nodes, 0);
                     Rows.AddRange(rows);
+                }
+
+                if (keepSelection)
+                {
+                    foreach (var row in Rows)
+                    {
+                        if (row.Backend is Models.Branch branch && selectedRefs.Contains(branch.FullName))
+                        {
+                            BranchesPresenter.SelectedItems.Add(row);
+                            row.IsSelected = true;
+                        }
+                    }
+
+                    _disableSelectionChangingEvent = false;
+                    UpdateSelectedRowCorners();
+                    RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
                 }
 
                 RaiseEvent(new RoutedEventArgs(RowsChangedEvent));
@@ -448,7 +484,10 @@ namespace SourceGit.Views
             if (node.Backend is not Models.Branch branch)
                 return;
 
-            repo.NavigateToCommit(branch.Head);
+            if (repo.ShowOnlySelectedBranches)
+                repo.SelectedViewIndex = 0;
+            else
+                repo.NavigateToCommit(branch.Head);
         }
 
         private void OnNodesSelectionChanged(object _, SelectionChangedEventArgs e)
@@ -474,8 +513,20 @@ namespace SourceGit.Views
 
             var selected = BranchesPresenter.SelectedItems;
             if (selected == null || selected.Count == 0)
-                return;
+            {
+                if (repo.ShowOnlySelectedBranches)
+                    RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
 
+                return;
+            }
+
+            UpdateSelectedRowCorners();
+            RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
+        }
+
+        // Preserve the connected highlight for adjacent selected rows.
+        private void UpdateSelectedRowCorners()
+        {
             ViewModels.BranchTreeNode prev = null;
             foreach (var row in Rows)
             {
@@ -495,8 +546,6 @@ namespace SourceGit.Views
 
                 prev = row;
             }
-
-            RaiseEvent(new RoutedEventArgs(SelectionChangedEvent));
         }
 
         private void OnTreeContextRequested(object _1, ContextRequestedEventArgs _2)

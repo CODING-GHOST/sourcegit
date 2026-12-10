@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -67,6 +68,12 @@ namespace SourceGit.ViewModels
         {
             get => _historyFilterMode;
             private set => SetProperty(ref _historyFilterMode, value);
+        }
+
+        public bool ShowOnlySelectedBranches
+        {
+            get => _showOnlySelectedBranches;
+            private set => SetProperty(ref _showOnlySelectedBranches, value);
         }
 
         public bool IsHistoryFiltersCollapsed
@@ -1085,6 +1092,19 @@ namespace SourceGit.ViewModels
             }
         }
 
+        // Keep selection-based history separate from the saved branch and tag filters.
+        public void UpdateHistoryBranchSelection(bool enabled, string[] local, string[] remote)
+        {
+            if (enabled == ShowOnlySelectedBranches &&
+                (!enabled || (_selectedLocalBranches.SequenceEqual(local) && _selectedRemoteBranches.SequenceEqual(remote))))
+                return;
+
+            _selectedLocalBranches = enabled ? local : [];
+            _selectedRemoteBranches = enabled ? remote : [];
+            ShowOnlySelectedBranches = enabled;
+            RefreshCommits();
+        }
+
         public void UpdateBranchNodeIsExpanded(BranchTreeNode node)
         {
             if (_uiStates == null || !string.IsNullOrWhiteSpace(_filter))
@@ -1103,6 +1123,9 @@ namespace SourceGit.ViewModels
 
         public void SetTagFilterMode(Models.Tag tag, Models.FilterMode mode)
         {
+            if (ShowOnlySelectedBranches)
+                return;
+
             // Auto turn off `FocusOnCurrentBranch` when user set a tag filter manually.
             if (_uiStates.FocusOnCurrentBranch)
             {
@@ -1124,6 +1147,9 @@ namespace SourceGit.ViewModels
 
         public void SetBranchFilterMode(BranchTreeNode node, Models.FilterMode mode, bool clearExists, bool refresh)
         {
+            if (ShowOnlySelectedBranches)
+                return;
+
             // Auto turn off `FocusOnCurrentBranch` when user set a branch filter manually.
             if (_uiStates.FocusOnCurrentBranch)
             {
@@ -1345,6 +1371,9 @@ namespace SourceGit.ViewModels
 
             _cancellationRefreshCommits = new CancellationTokenSource();
             var token = _cancellationRefreshCommits.Token;
+            var selectedBranchParams = ShowOnlySelectedBranches
+                ? _uiStates.BuildHistoryParams_SelectedBranches(_selectedLocalBranches, _selectedRemoteBranches)
+                : null;
 
             Task.Run(async () =>
             {
@@ -1356,7 +1385,11 @@ namespace SourceGit.ViewModels
                     .Append(Preferences.Instance.MaxHistoryCommits)
                     .Append(' ');
 
-                if (_uiStates.FocusOnCurrentBranch)
+                if (selectedBranchParams != null)
+                {
+                    builder.Append(selectedBranchParams);
+                }
+                else if (_uiStates.FocusOnCurrentBranch)
                 {
                     var upstream = await new Commands.QueryUpstreamOfCurrentBranch(FullPath)
                         .GetResultAsync()
@@ -2086,6 +2119,9 @@ namespace SourceGit.ViewModels
         private Models.RepositorySettings _settings = null;
         private Models.RepositoryUIStates _uiStates = null;
         private Models.FilterMode _historyFilterMode = Models.FilterMode.None;
+        private bool _showOnlySelectedBranches = false;
+        private string[] _selectedLocalBranches = [];
+        private string[] _selectedRemoteBranches = [];
         private bool _hasAllowedSignersFile = false;
         private ulong _queryLocalChangesTimes = 0;
 

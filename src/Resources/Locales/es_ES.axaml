@@ -833,6 +833,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Ocultar en el Gráfico de Commits</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">Expandir Filtros</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Filtrar en el Gráfico de Commits</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Mostrar solo las ramas seleccionadas</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">filtro(s) activado(s)</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">Enfocarse en la Rama Actual
 

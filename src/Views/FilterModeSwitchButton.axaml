@@ -3,6 +3,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:m="using:SourceGit.Models"
+             xmlns:v="using:SourceGit.Views"
+             xmlns:vm="using:SourceGit.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="SourceGit.Views.FilterModeSwitchButton"
              x:Name="ThisControl">
@@ -10,6 +12,7 @@
           Width="12" Height="12"
           Padding="0"
           Background="Transparent"
+          IsEnabled="{Binding !$parent[v:Repository].((vm:Repository)DataContext).ShowOnlySelectedBranches}"
           VerticalContentAlignment="Center"
           Click="OnChangeFilterModeButtonClicked"
           ToolTip.Tip="{DynamicResource Text.Repository.FilterCommits}">

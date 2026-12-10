@@ -52,7 +52,7 @@ namespace SourceGit.ViewModels
 
         public bool CanToggleReflog
         {
-            get => !_repo.UIStates.FocusOnCurrentBranch;
+            get => !_repo.FocusOnCurrentBranch && !_repo.ShowOnlySelectedBranches;
         }
 
         public bool IsAuthorColumnVisible

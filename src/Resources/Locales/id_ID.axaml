@@ -795,6 +795,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Sembunyikan di grafik commit</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">Bentangkan Filter</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Filter di grafik commit</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Tampilkan hanya cabang terpilih</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">filter aktif</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout" xml:space="preserve">TATA LETAK</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Horizontal" xml:space="preserve">Horizontal</x:String>

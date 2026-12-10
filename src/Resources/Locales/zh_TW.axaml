@@ -838,6 +838,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">在提交列表中隱藏</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">展開篩選器</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">以其篩選提交列表</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">只顯示選取</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">個篩選規則已啟用</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">專注模式
 

@@ -838,6 +838,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">コミットグラフから隠す</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">絞り込み条件を広げる</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">コミットグラフで絞り込む</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">選択したブランチのみ表示</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">個の条件で絞り込んでいます</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">現在のブランチのみを抜粋
   

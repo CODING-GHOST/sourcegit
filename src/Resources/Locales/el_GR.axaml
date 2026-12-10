@@ -791,6 +791,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Default" xml:space="preserve">Μη ορισμένο</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Απόκρυψη στο γράφημα commit</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Φιλτράρισμα στο γράφημα commit</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Μόνο επιλεγμένοι κλάδοι</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout" xml:space="preserve">ΔΙΑΤΑΞΗ</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Horizontal" xml:space="preserve">Οριζόντια</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Vertical" xml:space="preserve">Κάθετη</x:String>

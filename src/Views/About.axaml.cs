@@ -7,6 +7,8 @@ namespace SourceGit.Views
 {
     public partial class About : ChromelessWindow
     {
+        public const string SourceCodeUrl = "https://github.com/CODING-GHOST/sourcegit/tree/dev";
+
         public About()
         {
             CloseOnESC = true;
@@ -59,7 +61,7 @@ namespace SourceGit.Views
 
         private void OnVisitSourceCode(object _, RoutedEventArgs e)
         {
-            Native.OS.OpenBrowser("https://github.com/sourcegit-org/sourcegit");
+            Native.OS.OpenBrowser(SourceCodeUrl);
             e.Handled = true;
         }
 

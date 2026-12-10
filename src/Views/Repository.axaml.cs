@@ -133,6 +133,9 @@ namespace SourceGit.Views
 
         private void OnPinnedBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
+            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true })
+                return;
+
             LocalBranchTree.UnselectAll();
             RemoteBranchTree.UnselectAll();
             TagsList.UnselectAll();
@@ -140,6 +143,12 @@ namespace SourceGit.Views
 
         private void OnLocalBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
+            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true } repo)
+            {
+                UpdateHistoryBranchSelection(repo, true);
+                return;
+            }
+
             PinnedBranchTree.UnselectAll();
             RemoteBranchTree.UnselectAll();
             TagsList.UnselectAll();
@@ -147,6 +156,12 @@ namespace SourceGit.Views
 
         private void OnRemoteBranchTreeSelectionChanged(object _1, RoutedEventArgs _2)
         {
+            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true } repo)
+            {
+                UpdateHistoryBranchSelection(repo, true);
+                return;
+            }
+
             PinnedBranchTree.UnselectAll();
             LocalBranchTree.UnselectAll();
             TagsList.UnselectAll();
@@ -154,9 +169,25 @@ namespace SourceGit.Views
 
         private void OnTagsSelectionChanged(object _1, RoutedEventArgs _2)
         {
+            if (DataContext is ViewModels.Repository { ShowOnlySelectedBranches: true })
+                return;
+
             PinnedBranchTree.UnselectAll();
             LocalBranchTree.UnselectAll();
             RemoteBranchTree.UnselectAll();
+        }
+
+        // Apply both trees' current selections when the checkbox is toggled.
+        private void OnShowOnlySelectedBranchesClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox checkBox && DataContext is ViewModels.Repository repo)
+                UpdateHistoryBranchSelection(repo, checkBox.IsChecked == true);
+        }
+
+        // Pass the selected refs from both trees to the history query.
+        private void UpdateHistoryBranchSelection(ViewModels.Repository repo, bool enabled)
+        {
+            repo.UpdateHistoryBranchSelection(enabled, LocalBranchTree.GetSelectedBranchRefs(), RemoteBranchTree.GetSelectedBranchRefs());
         }
 
         private void OnWorktreeContextRequested(object sender, ContextRequestedEventArgs e)

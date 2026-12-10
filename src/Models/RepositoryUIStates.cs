@@ -460,12 +460,36 @@ namespace SourceGit.Models
 
         public string BuildHistoryParams_FocusOnCurrentBranchMode(string upstream)
         {
-            var builder = new StringBuilder();
+            var builder = BuildBranchHistoryOptions();
+            builder.Append("HEAD ");
 
-            if (EnableTopoOrderInHistory)
-                builder.Append("--topo-order ");
-            else
-                builder.Append("--date-order ");
+            if (!string.IsNullOrEmpty(upstream))
+                builder.Append(upstream);
+
+            return builder.ToString();
+        }
+
+        // Limit the commit walk while preserving the normal decorations on visible commits.
+        public string BuildHistoryParams_SelectedBranches(string[] local, string[] remote)
+        {
+            var builder = BuildBranchHistoryOptions();
+
+            if (local.Length == 0)
+                builder.Append("HEAD ");
+
+            foreach (var branch in local)
+                builder.Append(branch).Append(' ');
+
+            foreach (var branch in remote)
+                builder.Append(branch).Append(' ');
+
+            return builder.ToString();
+        }
+
+        // Both branch-focused views use the same ordering and history options.
+        private StringBuilder BuildBranchHistoryOptions()
+        {
+            var builder = new StringBuilder(EnableTopoOrderInHistory ? "--topo-order " : "--date-order ");
 
             if (HistoryShowFlags.HasFlag(HistoryShowFlags.FirstParentOnly))
                 builder.Append("--first-parent ");
@@ -473,12 +497,7 @@ namespace SourceGit.Models
             if (HistoryShowFlags.HasFlag(HistoryShowFlags.SimplifyByDecoration))
                 builder.Append("--simplify-by-decoration ");
 
-            builder.Append("HEAD ");
-
-            if (!string.IsNullOrEmpty(upstream))
-                builder.Append(upstream);
-
-            return builder.ToString();
+            return builder;
         }
 
         private void BuildHistoryParamsForIncluded(StringBuilder builder)

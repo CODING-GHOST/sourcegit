@@ -1548,6 +1548,7 @@ namespace SourceGit.Views
 
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
+            visibility.IsEnabled = !repo.ShowOnlySelectedBranches;
             visibility.Header = new ViewModels.FilterModeInGraph(repo, current);
             submenu.Items.Add(visibility);
             submenu.Items.Add(new MenuItem() { Header = "-" });
@@ -1661,6 +1662,7 @@ namespace SourceGit.Views
 
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
+            visibility.IsEnabled = !repo.ShowOnlySelectedBranches;
             visibility.Header = new ViewModels.FilterModeInGraph(repo, branch);
             submenu.Items.Add(visibility);
             submenu.Items.Add(new MenuItem() { Header = "-" });
@@ -1835,6 +1837,7 @@ namespace SourceGit.Views
 
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
+            visibility.IsEnabled = !repo.ShowOnlySelectedBranches;
             visibility.Header = new ViewModels.FilterModeInGraph(repo, branch);
             submenu.Items.Add(visibility);
             submenu.Items.Add(new MenuItem() { Header = "-" });
@@ -1919,6 +1922,7 @@ namespace SourceGit.Views
 
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
+            visibility.IsEnabled = !repo.ShowOnlySelectedBranches;
             visibility.Header = new ViewModels.FilterModeInGraph(repo, tag);
             submenu.Items.Add(visibility);
             submenu.Items.Add(new MenuItem() { Header = "-" });

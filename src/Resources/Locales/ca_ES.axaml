@@ -823,6 +823,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Amaga al graf de comissions</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">Desplega els filtres</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Filtra al graf de comissions</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Mostra només les branques seleccionades</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">filtre(s) actiu(s)</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout" xml:space="preserve">DISPOSICIÓ</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Horizontal" xml:space="preserve">Horitzontal</x:String>

@@ -834,6 +834,7 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Скрыть в графе ревизии</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">Развернуть фильтры</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Фильтр в графе ревизии</x:String>
+  <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Только выбранные ветки</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">фильтры включены</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">Сосредоточиться на текущей ветке
   
