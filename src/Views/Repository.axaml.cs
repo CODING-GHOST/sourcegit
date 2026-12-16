@@ -184,10 +184,33 @@ namespace SourceGit.Views
             RemoteBranchTree.UnselectAll();
         }
 
-        // Pass the selected refs from both trees to the history query.
-        private void UpdateHistoryBranchSelection(ViewModels.Repository repo)
+        // 刷新提交图前，统一更新本地和远程分支树的选中状态。
+        internal void SelectHistoryBranch(BranchTree source, ViewModels.BranchTreeNode node, string head)
         {
-            repo.UpdateHistoryBranchSelection(LocalBranchTree.GetSelectedBranchRefs(), RemoteBranchTree.GetSelectedBranchRefs());
+            if (DataContext is not ViewModels.Repository repo ||
+                (source != LocalBranchTree && source != RemoteBranchTree))
+                return;
+
+            var otherTree = source == LocalBranchTree ? RemoteBranchTree : LocalBranchTree;
+            _isSelectingHistoryBranch = true;
+            try
+            {
+                otherTree.UnselectAll();
+                source.SelectOnly(node);
+            }
+            finally
+            {
+                _isSelectingHistoryBranch = false;
+            }
+
+            UpdateHistoryBranchSelection(repo, head);
+        }
+
+        // 将两棵分支树的最终选择传给历史查询。
+        private void UpdateHistoryBranchSelection(ViewModels.Repository repo, string head = null)
+        {
+            if (!_isSelectingHistoryBranch)
+                repo.UpdateHistoryBranchSelection(LocalBranchTree.GetSelectedBranchRefs(), RemoteBranchTree.GetSelectedBranchRefs(), head);
         }
 
         private void OnWorktreeContextRequested(object sender, ContextRequestedEventArgs e)
@@ -599,6 +622,7 @@ namespace SourceGit.Views
         }
 
         private bool _isNormalSidebarVisible = true;
+        private bool _isSelectingHistoryBranch = false;
         private bool _isCommitSearchPanelVisible = false;
         private double _sidebarMinWidth = 200;
         private GridLength _sidebarWidth;

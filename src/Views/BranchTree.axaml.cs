@@ -357,10 +357,20 @@ namespace SourceGit.Views
 
         public void UnselectAll()
         {
-            BranchesPresenter.SelectedItem = null;
+            BranchesPresenter.SelectedItems.Clear();
         }
 
         public bool HasSelection => BranchesPresenter.SelectedItem != null;
+
+        // 未按修饰键时，清除多选并只选中点击的分支。
+        internal void SelectOnly(ViewModels.BranchTreeNode node)
+        {
+            if (BranchesPresenter.SelectedItems.Count == 1 && BranchesPresenter.SelectedItem == node)
+                return;
+
+            UnselectAll();
+            BranchesPresenter.SelectedItem = node;
+        }
 
         // Return exact Git refs for selected branch rows, skipping grouping rows.
         public string[] GetSelectedBranchRefs()
@@ -488,7 +498,11 @@ namespace SourceGit.Views
                 return;
 
             if (repo.ShowOnlySelectedBranches)
+            {
                 repo.SelectedViewIndex = 0;
+                var repositoryView = this.FindAncestorOfType<Repository>();
+                repositoryView?.SelectHistoryBranch(this, node, branch.Head);
+            }
             else
                 repo.NavigateToCommit(branch.Head);
         }

@@ -1097,15 +1097,25 @@ namespace SourceGit.ViewModels
         }
 
         // Track this repository's selected refs even while the global filter is off.
-        public void UpdateHistoryBranchSelection(string[] local, string[] remote)
+        public void UpdateHistoryBranchSelection(string[] local, string[] remote, string head = null)
         {
             if (_selectedLocalBranches.SequenceEqual(local) && _selectedRemoteBranches.SequenceEqual(remote))
+            {
+                if (head != null)
+                    NavigateToCommit(head, _histories.IsLoading);
+
                 return;
+            }
 
             _selectedLocalBranches = local;
             _selectedRemoteBranches = remote;
             if (ShowOnlySelectedBranches)
+            {
+                if (head != null)
+                    NavigateToCommit(head, true);
+
                 RefreshCommits();
+            }
         }
 
         // Refresh every open repository after the shared history filter changes.
@@ -1318,6 +1328,12 @@ namespace SourceGit.ViewModels
                     if (token.IsCancellationRequested)
                         return;
 
+                    var localSelection = _selectedLocalBranches;
+                    var remoteSelection = _selectedRemoteBranches;
+                    var refreshSelectedHistory = ShowOnlySelectedBranches &&
+                        GetSelectedBranchUpstream(localSelection, remoteSelection, Branches) !=
+                        GetSelectedBranchUpstream(localSelection, remoteSelection, branches);
+
                     Remotes = remotes;
                     Branches = branches;
                     CurrentBranch = branches.Find(x => x.IsCurrent);
@@ -1340,6 +1356,9 @@ namespace SourceGit.ViewModels
 
                     var hasPendingPullOrPush = CurrentBranch?.IsTrackStatusVisible ?? false;
                     GetOwnerPage()?.ChangeDirtyState(Models.DirtyState.HasPendingPullOrPush, !hasPendingPullOrPush);
+
+                    if (refreshSelectedHistory)
+                        RefreshCommits();
                 });
             }, token);
         }
@@ -1377,6 +1396,16 @@ namespace SourceGit.ViewModels
             }, token);
         }
 
+        // 仅在明确选中一个本地分支时，将其上游分支纳入历史查询。
+        private static string GetSelectedBranchUpstream(string[] local, string[] remote, List<Models.Branch> branches)
+        {
+            if (local.Length != 1 || remote.Length != 0)
+                return null;
+
+            var branch = branches?.Find(b => b.FullName == local[0]);
+            return branch is { IsUpstreamGone: false } ? branch.Upstream : null;
+        }
+
         public void RefreshCommits()
         {
             if (_cancellationRefreshCommits is { IsCancellationRequested: false })
@@ -1384,8 +1413,10 @@ namespace SourceGit.ViewModels
 
             _cancellationRefreshCommits = new CancellationTokenSource();
             var token = _cancellationRefreshCommits.Token;
+            var local = _selectedLocalBranches;
+            var remote = _selectedRemoteBranches;
             var selectedBranchParams = ShowOnlySelectedBranches
-                ? _uiStates.BuildHistoryParams_SelectedBranches(_selectedLocalBranches, _selectedRemoteBranches)
+                ? _uiStates.BuildHistoryParams_SelectedBranches(local, remote, GetSelectedBranchUpstream(local, remote, Branches))
                 : null;
 
             Task.Run(async () =>

@@ -470,11 +470,11 @@ namespace SourceGit.Models
         }
 
         // Limit the commit walk while preserving the normal decorations on visible commits.
-        public string BuildHistoryParams_SelectedBranches(string[] local, string[] remote)
+        public string BuildHistoryParams_SelectedBranches(string[] local, string[] remote, string upstream)
         {
             var builder = BuildBranchHistoryOptions();
 
-            if (local.Length == 0)
+            if (local.Length == 0 && remote.Length == 0)
                 builder.Append("HEAD ");
 
             foreach (var branch in local)
@@ -482,6 +482,9 @@ namespace SourceGit.Models
 
             foreach (var branch in remote)
                 builder.Append(branch).Append(' ');
+
+            if (!string.IsNullOrEmpty(upstream))
+                builder.Append(upstream).Append(' ');
 
             return builder.ToString();
         }
