@@ -21,7 +21,7 @@ internal static class Program
                 {
                     var json = await Package.Client.GetStringAsync(Package.Latest);
                     var package = Package.Parse(json);
-                    if (Normalize(package.Number) <= current)
+                    if (package.Number <= current)
                     {
                         Console.WriteLine("已是最新版本。");
                         return 0;
@@ -42,8 +42,8 @@ internal static class Program
             using var guard = File.Open(Path.Combine(cache, "install.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
             var pending = Path.Combine(cache, "pending.json");
             var manifest = Path.Combine(cache, "installing.json");
-            restart = !manual;
             File.Move(pending, manifest, true);
+            restart = !manual;
             if (!manual)
                 WaitForExit(int.Parse(args[2]));
             var update = Package.Parse(File.ReadAllText(manifest));
@@ -72,7 +72,7 @@ internal static class Program
                 var source = Path.Combine(stage, mac ? "SourceGit.app/Contents/MacOS" : "SourceGit");
                 if (!File.Exists(Path.Combine(source, Package.Helper)) || !File.Exists(Path.Combine(source, Package.Main)))
                     throw new InvalidDataException("缺少主程序或更新程序。");
-                if (!mac && (InstalledVersion(source) != Normalize(update.Number) || InstalledVersion(root) >= Normalize(update.Number)))
+                if (!mac && (InstalledVersion(source) != update.Number || InstalledVersion(root) >= update.Number))
                     throw new InvalidDataException("安装包版本不符或已安装新版。");
 
                 if (manual && !Confirm($"已下载 {update.Tag}。关闭 {root} 中的 SourceGit 并更新？"))
@@ -123,9 +123,6 @@ internal static class Program
             }
         }
     }
-
-    // 将发布标签与 Windows 四段文件版本对齐。
-    private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build), Math.Max(0, v.Revision));
 
     // 从当前目录的主程序读取实际版本。
     private static Version InstalledVersion(string root)

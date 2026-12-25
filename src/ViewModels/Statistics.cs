@@ -64,22 +64,19 @@ namespace SourceGit.ViewModels
         // 跨窗口记忆最后一次选择，日期交叉时同步调整另一端。
         private void SetRange(DateTime? start, DateTime? end, bool fromStart)
         {
-            if (start.HasValue && end.HasValue && start.Value.Year > 1 && end.Value < DateTime.MaxValue.Date)
+            if (start > end)
             {
-                if (start > end)
-                {
-                    if (fromStart)
-                        end = start;
-                    else
-                        start = end;
-                }
+                if (fromStart)
+                    end = start;
+                else
+                    start = end;
+            }
 
-                if (end < DateTime.MaxValue.Date && start.Value.Year > 1 && (_start != start || _end != end))
-                {
-                    s_range = (_start, _end) = (start.Value, end.Value);
-                    if (IsCustom)
-                        LoadStatistics();
-                }
+            if (start > DateTime.MinValue && end < DateTime.MaxValue.Date && (_start != start || _end != end))
+            {
+                s_range = (_start, _end) = (start.Value, end.Value);
+                if (IsCustom)
+                    LoadStatistics();
             }
             OnPropertyChanged(nameof(StartDate));
             OnPropertyChanged(nameof(EndDate));

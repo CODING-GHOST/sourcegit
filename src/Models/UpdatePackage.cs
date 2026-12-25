@@ -28,7 +28,14 @@ namespace SourceGit.Models
                 "SourceGit", "Updates", Runtime, key[..16]);
         }
 
-        internal System.Version Number => System.Version.Parse(Tag[1..]);
+        internal System.Version Number
+        {
+            get
+            {
+                var v = System.Version.Parse(Tag[1..]);
+                return new System.Version(v.Major, v.Minor, Math.Max(0, v.Build), Math.Max(0, v.Revision));
+            }
+        }
         internal string Archive => $"sourcegit_{Tag[1..]}.{Runtime}.zip";
 
         // 仅允许定制仓库固定命名的正式版。
