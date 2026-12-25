@@ -12,7 +12,7 @@ namespace SourceGit.Models
     internal record UpdatePackage(string Tag, string Digest)
     {
         internal const string Releases = "https://github.com/CODING-GHOST/sourcegit/releases";
-        internal const string Latest = Releases + "/latest/download/update.json";
+        internal static string Latest => Releases + (OperatingSystem.IsMacOS() ? "/latest/download/update-mac.json" : "/latest/download/update.json");
         internal static readonly bool Windows = OperatingSystem.IsWindows();
         internal static readonly string Helper = Windows ? "SourceGit.Updater.exe" : "SourceGit.Updater";
         internal static readonly string Main = Windows ? "SourceGit.exe" : "SourceGit";
@@ -23,7 +23,7 @@ namespace SourceGit.Models
         // 每个安装目录和架构独立缓存，防止便携版之间相互干扰。
         internal static string Cache(string root)
         {
-            var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(root)));
+            var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Windows ? root.ToUpperInvariant() : root)));
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SourceGit", "Updates", Runtime, key[..16]);
         }

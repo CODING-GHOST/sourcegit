@@ -17,6 +17,17 @@ internal static class Program
                 Console.WriteLine("正在检查 SourceGit 更新…");
                 var current = InstalledVersion(root);
                 var marker = Path.Combine(Package.Cache(root), "pending.json");
+                if (File.Exists(marker))
+                {
+                    var cached = Package.Parse(File.ReadAllText(marker));
+                    var archivePath = Path.Combine(Package.Cache(root), cached.Archive);
+                    if (cached.Number <= current || !File.Exists(archivePath))
+                    {
+                        File.Delete(marker);
+                        File.Delete(archivePath);
+                    }
+                }
+
                 if (!File.Exists(marker))
                 {
                     var json = await Package.Client.GetStringAsync(Package.Latest);

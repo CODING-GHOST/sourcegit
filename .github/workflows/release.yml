@@ -9,7 +9,7 @@ jobs:
     name: Build
     uses: ./.github/workflows/build.yml
     with:
-      desktop_only: ${{ github.repository == 'CODING-GHOST/sourcegit' }}
+      platform: ${{ github.repository == 'CODING-GHOST/sourcegit' && 'win' || '' }}
   version:
     name: Prepare version string
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       version: ${{ needs.version.outputs.version }}
-      desktop_only: ${{ github.repository == 'CODING-GHOST/sourcegit' }}
+      platform: ${{ github.repository == 'CODING-GHOST/sourcegit' && 'win' || '' }}
   release:
     needs: [package, version]
     name: Release
@@ -50,7 +50,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: package.*
+          pattern: ${{ github.repository == 'CODING-GHOST/sourcegit' && 'package.win-*' || 'package.*' }}
           path: packages
           merge-multiple: true
       - name: Publish release with assets
@@ -60,20 +60,40 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           if [[ "$GITHUB_REPOSITORY" == "CODING-GHOST/sourcegit" ]]; then
-            hashes='{}'
-            for runtime in win-x64 win-arm64 osx-x64 osx-arm64; do
-              zip="packages/sourcegit_${VERSION}.${runtime}.zip"
-              test -s "$zip"
-              unzip -tq "$zip"
-              if [[ "$runtime" == win-* ]]; then
-                unzip -Z1 "$zip" | grep -Fx "SourceGit/SourceGit.Updater.exe"
-              else
-                unzip -Z1 "$zip" | grep -Fx "SourceGit.app/Contents/MacOS/SourceGit.Updater"
-              fi
-              digest=$(sha256sum "$zip" | cut -d' ' -f1)
-              hashes=$(jq --arg key "$runtime" --arg value "$digest" '.[$key]=$value' <<< "$hashes")
-            done
-            jq -n --arg tag "$TAG" --arg date "$(date -u +%FT%TZ)" --argjson hashes "$hashes" \
-              --rawfile body 改动.md '{tag_name:$tag, published_at:$date, hashes:$hashes, body:$body}' > packages/update.json
+            bash build/scripts/update-manifest.sh win update.json
+            gh release create "$TAG" packages/* --verify-tag -t "$VERSION" --notes-file 改动.md
+          else
+            gh release create "$TAG" packages/* --verify-tag -t "$VERSION" --notes-from-tag
           fi
-          gh release create "$TAG" packages/* --verify-tag -t "$VERSION" --notes-file 改动.md
+  build-mac:
+    if: github.repository == 'CODING-GHOST/sourcegit'
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: osx
+  package-mac:
+    needs: [build-mac, version]
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      platform: osx
+  release-mac:
+    needs: [release, package-mac, version]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package.osx-*
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          bash build/scripts/update-manifest.sh osx update-mac.json
+          gh release upload "$TAG" packages/*.zip --clobber
+          gh release upload "$TAG" packages/update-mac.json --clobber

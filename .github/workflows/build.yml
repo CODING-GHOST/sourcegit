@@ -2,15 +2,15 @@ name: Build
 on:
   workflow_call:
     inputs:
-      desktop_only:
-        description: 仅构建 Windows 和 macOS
-        type: boolean
-        default: false
+      platform:
+        description: 留空时构建 所有平台，可选 win 或 osx
+        type: string
+        default: ""
 jobs:
   build:
     strategy:
       matrix:
-        runtime: ${{ fromJSON(inputs.desktop_only && '["win-x64","win-arm64","osx-x64","osx-arm64"]' || '["win-x64","win-arm64","osx-x64","osx-arm64","linux-x64","linux-arm64"]') }}
+        runtime: ${{ fromJSON(inputs.platform == 'win' && '["win-x64","win-arm64"]' || inputs.platform == 'osx' && '["osx-x64","osx-arm64"]' || '["win-x64","win-arm64","osx-x64","osx-arm64","linux-x64","linux-arm64"]') }}
     name: Build ${{ matrix.runtime }}
     runs-on: ${{ fromJSON('{"win-x64":"windows-2022","win-arm64":"windows-2022","osx-x64":"macos-15-intel","osx-arm64":"macos-latest","linux-x64":"ubuntu-latest","linux-arm64":"ubuntu-latest"}')[matrix.runtime] }}
     container: ${{ startsWith(matrix.runtime, 'linux-') && 'ubuntu:20.04' || '' }}
@@ -51,7 +51,7 @@ jobs:
       - name: Publish
         run: dotnet publish src/SourceGit.csproj -c Release -o publish -r ${{ matrix.runtime }}
       - name: Publish updater
-        if: inputs.desktop_only
+        if: inputs.platform != ''
         run: dotnet publish updater/SourceGit.Updater.csproj -c Release -o publish -r ${{ matrix.runtime }}
       - name: Rename executable file
         if: startsWith(matrix.runtime, 'linux-')

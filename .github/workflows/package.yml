@@ -6,12 +6,13 @@ on:
         description: SourceGit package version
         required: true
         type: string
-      desktop_only:
-        description: 仅打包 Windows 和 macOS
-        type: boolean
-        default: false
+      platform:
+        description: 留空时打包 所有平台，可选 win 或 osx
+        type: string
+        default: ""
 jobs:
   windows:
+    if: inputs.platform != 'osx'
     name: Package Windows
     runs-on: windows-2022
     strategy:
@@ -41,6 +42,7 @@ jobs:
         with:
           name: sourcegit.${{ matrix.runtime }}
   osx-app:
+    if: inputs.platform != 'win'
     name: Package macOS
     runs-on: macos-latest
     strategy:
@@ -72,7 +74,7 @@ jobs:
         with:
           name: sourcegit.${{ matrix.runtime }}
   linux:
-    if: ${{ !inputs.desktop_only }}
+    if: inputs.platform == ''
     name: Package Linux
     runs-on: ubuntu-latest
     container: ubuntu:20.04
