@@ -115,7 +115,14 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            var message = $"更新失败，请检查安装目录写入权限或重新下载。\n{ex.Message}";
+            var message = ex switch
+            {
+                HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound } =>
+                    "GitHub 暂未提供此平台的更新清单或安装包，请等待发布完成后重试。",
+                HttpRequestException or TaskCanceledException => $"无法从 GitHub 下载更新，请检查网络连接。\n{ex.Message}",
+                UnauthorizedAccessException => $"无法写入安装目录或更新缓存，请检查目录权限。\n{ex.Message}",
+                _ => $"更新失败。\n{ex.Message}",
+            };
             Console.Error.WriteLine(message);
             if (Package.Windows)
                 MessageBoxW(IntPtr.Zero, message, "SourceGit", 0x10);

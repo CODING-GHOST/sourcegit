@@ -561,7 +561,8 @@ namespace SourceGit
                     if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     {
                         if (manually)
-                            ShowSelfUpdateResult(new Models.AlreadyUpToDate());
+                            ShowSelfUpdateResult(new Models.SelfUpdateFailed(new InvalidOperationException(
+                                "GitHub 暂未提供此平台的更新清单，请等待发布完成后重试。")));
 
                         return;
                     }
