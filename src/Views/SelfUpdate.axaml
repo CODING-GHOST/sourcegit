@@ -72,12 +72,12 @@
               <StackPanel Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button Classes="flat primary"
                         Height="30"
-                        Click="GotoDownload"
+                        Click="DownloadUpdate"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center">
                   <StackPanel Orientation="Horizontal">
                     <Path Width="12" Height="12" Data="{StaticResource Icons.Pull}" Fill="{DynamicResource AccentButtonForeground}"/>
-                    <TextBlock Text="{DynamicResource Text.SelfUpdate.GotoDownload}" Margin="8,0,0,0" Foreground="{DynamicResource AccentButtonForeground}"/>
+                    <TextBlock Text="{DynamicResource Text.SelfUpdate.Update}" Margin="8,0,0,0" Foreground="{DynamicResource AccentButtonForeground}"/>
                   </StackPanel>
                 </Button>
 
@@ -92,6 +92,23 @@
                     <TextBlock Text="{DynamicResource Text.SelfUpdate.IgnoreThisVersion}" Margin="8,0,0,0"/>
                   </StackPanel>
                 </Button>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+
+          <DataTemplate DataType="m:UpdateProgress">
+            <StackPanel Width="440" Margin="16" Spacing="12">
+              <TextBlock Text="{DynamicResource Text.SelfUpdate.Downloading}"/>
+              <ProgressBar IsIndeterminate="True" Height="5"/>
+            </StackPanel>
+          </DataTemplate>
+
+          <DataTemplate DataType="m:UpdateReady">
+            <StackPanel Margin="16" Spacing="12">
+              <TextBlock MaxWidth="440" TextWrapping="Wrap" Text="{DynamicResource Text.SelfUpdate.Confirm}"/>
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <Button Classes="flat primary" Click="InstallUpdate" Content="{DynamicResource Text.SelfUpdate.Restart}"/>
+                <Button Classes="flat" Click="CloseWindow" Content="{DynamicResource Text.SelfUpdate.Later}"/>
               </StackPanel>
             </StackPanel>
           </DataTemplate>

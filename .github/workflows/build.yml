@@ -1,34 +1,19 @@
 name: Build
 on:
   workflow_call:
+    inputs:
+      desktop_only:
+        description: 仅构建 Windows 和 macOS
+        type: boolean
+        default: false
 jobs:
   build:
     strategy:
       matrix:
-        include:
-          - name: Windows x64
-            os: windows-2022
-            runtime: win-x64
-          - name: Windows ARM64
-            os: windows-2022
-            runtime: win-arm64
-          - name: macOS (Intel)
-            os: macos-15-intel
-            runtime: osx-x64
-          - name: macOS (Apple Silicon)
-            os: macos-latest
-            runtime: osx-arm64
-          - name: Linux
-            os: ubuntu-latest
-            runtime: linux-x64
-            container: ubuntu:20.04
-          - name: Linux (arm64)
-            os: ubuntu-latest
-            runtime: linux-arm64
-            container: ubuntu:20.04
-    name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container || '' }}
+        runtime: ${{ fromJSON(inputs.desktop_only && '["win-x64","win-arm64","osx-x64","osx-arm64"]' || '["win-x64","win-arm64","osx-x64","osx-arm64","linux-x64","linux-arm64"]') }}
+    name: Build ${{ matrix.runtime }}
+    runs-on: ${{ fromJSON('{"win-x64":"windows-2022","win-arm64":"windows-2022","osx-x64":"macos-15-intel","osx-arm64":"macos-latest","linux-x64":"ubuntu-latest","linux-arm64":"ubuntu-latest"}')[matrix.runtime] }}
+    container: ${{ startsWith(matrix.runtime, 'linux-') && 'ubuntu:20.04' || '' }}
     steps:
       - name: Install common CLI tools
         if: startsWith(matrix.runtime, 'linux-')
@@ -65,6 +50,9 @@ jobs:
         run: dotnet build -c Release
       - name: Publish
         run: dotnet publish src/SourceGit.csproj -c Release -o publish -r ${{ matrix.runtime }}
+      - name: Publish updater
+        if: inputs.desktop_only
+        run: dotnet publish updater/SourceGit.Updater.csproj -c Release -o publish -r ${{ matrix.runtime }}
       - name: Rename executable file
         if: startsWith(matrix.runtime, 'linux-')
         run: mv publish/SourceGit publish/sourcegit

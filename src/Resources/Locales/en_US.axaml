@@ -914,7 +914,11 @@ Manually add a branch/tag history filter will disable this feature automatically
   <x:String x:Key="Text.SelfUpdate.Available" xml:space="preserve">New version of this software is available: </x:String>
   <x:String x:Key="Text.SelfUpdate.CurrentVersion" xml:space="preserve">Current Version: </x:String>
   <x:String x:Key="Text.SelfUpdate.Error" xml:space="preserve">Check for updates failed!</x:String>
-  <x:String x:Key="Text.SelfUpdate.GotoDownload" xml:space="preserve">Download</x:String>
+  <x:String x:Key="Text.SelfUpdate.Update">Update</x:String>
+  <x:String x:Key="Text.SelfUpdate.Downloading">Downloading and verifying update…</x:String>
+  <x:String x:Key="Text.SelfUpdate.Confirm">Close SourceGit and install the update now? Choose Later to install on the next launch.</x:String>
+  <x:String x:Key="Text.SelfUpdate.Restart">Restart and update</x:String>
+  <x:String x:Key="Text.SelfUpdate.Later">Later</x:String>
   <x:String x:Key="Text.SelfUpdate.IgnoreThisVersion" xml:space="preserve">Skip This Version</x:String>
   <x:String x:Key="Text.SelfUpdate.ReleaseDate" xml:space="preserve">New Version Release Date: </x:String>
   <x:String x:Key="Text.SelfUpdate.Title" xml:space="preserve">Software Update</x:String>
@@ -976,6 +980,7 @@ Manually add a branch/tag history filter will disable this feature automatically
   <x:String x:Key="Text.Statistics.Commits" xml:space="preserve">COMMITS</x:String>
   <x:String x:Key="Text.Statistics.Overview" xml:space="preserve">OVERVIEW</x:String>
   <x:String x:Key="Text.Statistics.ThisMonth" xml:space="preserve">MONTH</x:String>
+  <x:String x:Key="Text.Statistics.Custom">CUSTOM</x:String>
   <x:String x:Key="Text.Statistics.ThisWeek" xml:space="preserve">WEEK</x:String>
   <x:String x:Key="Text.Statistics.Tips" xml:space="preserve">SourceGit will only get a maximum of 200,000 commits according to the target branch for analysis.</x:String>
   <x:String x:Key="Text.Statistics.TopAuthors" xml:space="preserve">TOP AUTHORS</x:String>

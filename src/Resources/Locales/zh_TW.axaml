@@ -918,7 +918,11 @@
   <x:String x:Key="Text.SelfUpdate.Available" xml:space="preserve">軟體有版本更新:</x:String>
   <x:String x:Key="Text.SelfUpdate.CurrentVersion" xml:space="preserve">目前版本: </x:String>
   <x:String x:Key="Text.SelfUpdate.Error" xml:space="preserve">取得最新版本資訊失敗!</x:String>
-  <x:String x:Key="Text.SelfUpdate.GotoDownload" xml:space="preserve">下載</x:String>
+  <x:String x:Key="Text.SelfUpdate.Update">更新</x:String>
+  <x:String x:Key="Text.SelfUpdate.Downloading">正在下載並驗證更新…</x:String>
+  <x:String x:Key="Text.SelfUpdate.Confirm">下載完成。現在關閉 SourceGit 並更新嗎？選擇稍後將在下次啟動時自動安裝。</x:String>
+  <x:String x:Key="Text.SelfUpdate.Restart">關閉並更新</x:String>
+  <x:String x:Key="Text.SelfUpdate.Later">稍後</x:String>
   <x:String x:Key="Text.SelfUpdate.IgnoreThisVersion" xml:space="preserve">忽略此版本</x:String>
   <x:String x:Key="Text.SelfUpdate.ReleaseDate" xml:space="preserve">新版本發行日期: </x:String>
   <x:String x:Key="Text.SelfUpdate.Title" xml:space="preserve">軟體更新</x:String>
@@ -980,6 +984,7 @@
   <x:String x:Key="Text.Statistics.Commits" xml:space="preserve">提交統計圖</x:String>
   <x:String x:Key="Text.Statistics.Overview" xml:space="preserve">總覽</x:String>
   <x:String x:Key="Text.Statistics.ThisMonth" xml:space="preserve">本月</x:String>
+  <x:String x:Key="Text.Statistics.Custom">自訂時間</x:String>
   <x:String x:Key="Text.Statistics.ThisWeek" xml:space="preserve">本週</x:String>
   <x:String x:Key="Text.Statistics.Tips" xml:space="preserve">SourceGit 僅會依所選分支取出最多 200,000 筆提交記錄進行分析</x:String>
   <x:String x:Key="Text.Statistics.TopAuthors" xml:space="preserve">主要貢獻者</x:String>

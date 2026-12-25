@@ -75,10 +75,49 @@ namespace SourceGit.Views
             Close();
         }
 
-        private void GotoDownload(object _, RoutedEventArgs e)
+        // 下载并验证当前架构的更新，关闭窗口即延后安装。
+        private async void DownloadUpdate(object sender, RoutedEventArgs e)
         {
-            Native.OS.OpenBrowser("https://github.com/sourcegit-org/sourcegit/releases/latest");
             e.Handled = true;
+            if (DataContext is not ViewModels.SelfUpdate { Data: Models.Version version } vm)
+                return;
+
+            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            {
+                Native.OS.OpenBrowser($"{Models.UpdatePackage.Releases}/latest");
+                return;
+            }
+
+            vm.Data = new Models.UpdateProgress();
+            try
+            {
+                var json = await Models.UpdatePackage.Client.GetStringAsync(Models.UpdatePackage.Latest);
+                if (Models.UpdatePackage.Parse(json).Tag != version.TagName)
+                    throw new InvalidOperationException("版本已变化，请重新检查更新。");
+                await Models.UpdatePackage.Download(json);
+                vm.Data = new Models.UpdateReady();
+            }
+            catch (Exception ex)
+            {
+                vm.Data = new Models.SelfUpdateFailed(ex);
+            }
+        }
+
+        // 启动助手后按正常关闭流程保存工作区。
+        private void InstallUpdate(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            try
+            {
+                Models.UpdatePackage.Launch(false);
+                Close();
+                App.Quit(0);
+            }
+            catch (Exception ex)
+            {
+                if (DataContext is ViewModels.SelfUpdate vm)
+                    vm.Data = new Models.SelfUpdateFailed(ex);
+            }
         }
 
         private void IgnoreThisVersion(object sender, RoutedEventArgs e)

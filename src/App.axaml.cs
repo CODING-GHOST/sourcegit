@@ -473,6 +473,15 @@ namespace SourceGit
                 return;
             }
 
+#if !DISABLE_UPDATE_DETECTION
+            if (Models.UpdatePackage.TryApply(new Models.Version().CurrentVersion))
+            {
+                _ipcChannel.Dispose();
+                Environment.Exit(0);
+                return;
+            }
+#endif
+
             Native.OS.SetupExternalTools();
             Models.AvatarManager.Instance.Start();
 
@@ -543,11 +552,22 @@ namespace SourceGit
             {
                 try
                 {
-                    // Fetch latest release information.
+                    // 查询定制版仓库的最新正式发行版。
                     using var client = new HttpClient();
                     client.Timeout = TimeSpan.FromSeconds(5);
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("SourceGit");
+                    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+                    using var response = await client.GetAsync(Models.UpdatePackage.Latest);
+                    if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    {
+                        if (manually)
+                            ShowSelfUpdateResult(new Models.AlreadyUpToDate());
 
-                    var data = await client.GetStringAsync("https://sourcegit-org.github.io/data/version.json");
+                        return;
+                    }
+
+                    response.EnsureSuccessStatusCode();
+                    var data = await response.Content.ReadAsStringAsync();
                     var ver = JsonSerializer.Deserialize(data, JsonCodeGen.Default.Version);
                     if (ver == null)
                         return;

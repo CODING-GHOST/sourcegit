@@ -115,7 +115,18 @@
           <TextBlock Classes="view_mode_switcher" Text="{DynamicResource Text.Statistics.ThisWeek}"/>
         </Border>
       </ListBoxItem>
+      <ListBoxItem>
+        <Border Classes="switcher_bg">
+          <TextBlock Classes="view_mode_switcher" Text="{DynamicResource Text.Statistics.Custom}"/>
+        </Border>
+      </ListBoxItem>
     </ListBox>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Margin="0,0,8,0" Spacing="4" IsVisible="{Binding IsCustom}">
+      <CalendarDatePicker Width="140" SelectedDateFormat="Custom" CustomDateFormatString="yyyy-MM-dd" SelectedDate="{Binding StartDate, Mode=TwoWay}"/>
+      <TextBlock Text="–" VerticalAlignment="Center"/>
+      <CalendarDatePicker Width="140" SelectedDateFormat="Custom" CustomDateFormatString="yyyy-MM-dd" SelectedDate="{Binding EndDate, Mode=TwoWay}"/>
+    </StackPanel>
 
     <!-- Contents -->
     <Grid Grid.Row="2" Margin="8" ColumnDefinitions="256,*">

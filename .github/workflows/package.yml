@@ -6,6 +6,10 @@ on:
         description: SourceGit package version
         required: true
         type: string
+      desktop_only:
+        description: 仅打包 Windows 和 macOS
+        type: boolean
+        default: false
 jobs:
   windows:
     name: Package Windows
@@ -68,6 +72,7 @@ jobs:
         with:
           name: sourcegit.${{ matrix.runtime }}
   linux:
+    if: ${{ !inputs.desktop_only }}
     name: Package Linux
     runs-on: ubuntu-latest
     container: ubuntu:20.04

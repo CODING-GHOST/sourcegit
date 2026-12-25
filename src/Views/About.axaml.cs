@@ -35,7 +35,7 @@ namespace SourceGit.Views
             {
                 var ver = assembly.GetName().Version;
                 if (ver != null)
-                    TxtVersion.Text = $"v{ver.Major}.{ver.Minor:D2}";
+                    TxtVersion.Text = ver.Build > 0 ? $"v{ver.ToString(3)}" : $"v{ver.Major}.{ver.Minor:D2}";
             }
 
             var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>();

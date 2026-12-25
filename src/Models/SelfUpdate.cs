@@ -22,10 +22,22 @@ namespace SourceGit.Models
         public System.Version CurrentVersion { get; }
 
         [JsonIgnore]
-        public string CurrentVersionStr => $"v{CurrentVersion.Major}.{CurrentVersion.Minor:D2}";
+        public string CurrentVersionStr => CurrentVersion.Build > 0 ? $"v{CurrentVersion.ToString(3)}" : $"v{CurrentVersion.Major}.{CurrentVersion.Minor:D2}";
 
         [JsonIgnore]
-        public bool IsNewVersion => CurrentVersion.CompareTo(new System.Version(TagName.Substring(1))) < 0;
+        public bool IsNewVersion
+        {
+            get
+            {
+                if (TagName is not { Length: > 1 } || TagName[0] != 'v' ||
+                    !System.Version.TryParse(TagName[1..], out var releaseVersion))
+                    return false;
+
+                var normalized = new System.Version(releaseVersion.Major, releaseVersion.Minor,
+                    Math.Max(releaseVersion.Build, 0), Math.Max(releaseVersion.Revision, 0));
+                return CurrentVersion < normalized;
+            }
+        }
 
         [JsonIgnore]
         public string ReleaseDateStr => DateTimeFormat.Format(PublishedAt, true);
@@ -37,6 +49,8 @@ namespace SourceGit.Models
         }
     }
 
+    public class UpdateProgress;
+    public class UpdateReady;
     public class AlreadyUpToDate;
 
     public class SelfUpdateFailed

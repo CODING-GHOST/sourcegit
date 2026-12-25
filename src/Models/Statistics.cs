@@ -9,6 +9,7 @@ namespace SourceGit.Models
         All = 0,
         ThisMonth,
         ThisWeek,
+        Custom,
     }
 
     public class StatisticsAuthor(User user, int count)
@@ -48,6 +49,7 @@ namespace SourceGit.Models
                 Count = mode switch
                 {
                     StatisticsMode.All => (end.Year - start.Year) * 12 + (end.Month - start.Month) + 1,
+                    StatisticsMode.Custom => (end - start).Days + 1,
                     _ => all.Count,
                 };
         }
@@ -62,7 +64,7 @@ namespace SourceGit.Models
             var label = _mode switch
             {
                 StatisticsMode.All => time.ToString("yyyy/MM"),
-                StatisticsMode.ThisMonth => time.ToString("MM/dd"),
+                StatisticsMode.ThisMonth or StatisticsMode.Custom => time.ToString("MM/dd"),
                 _ => s_weekdays[(int)time.DayOfWeek]
             };
 
@@ -74,7 +76,7 @@ namespace SourceGit.Models
         public DateTime NextSampleTime(DateTime time)
         {
             if (_mode != StatisticsMode.All)
-                return time.AddDays(-1);
+                return time == DateTime.MinValue ? time : time.AddDays(-1);
 
             if (time.Month == 1)
                 return new DateTime(time.Year - 1, 12, 1).ToLocalTime().Date;
@@ -94,11 +96,16 @@ namespace SourceGit.Models
         public int Total { get; set; } = 0;
         public List<StatisticsAuthor> Authors { get; set; } = new();
 
-        public StatisticsReport(StatisticsMode mode, DateTime start)
+        public StatisticsReport(StatisticsMode mode, DateTime start, DateTime end = default)
         {
             Mode = mode;
 
-            if (mode == StatisticsMode.ThisWeek)
+            if (mode == StatisticsMode.Custom)
+            {
+                _minSampleTime = start;
+                _maxSampleTime = end;
+            }
+            else if (mode == StatisticsMode.ThisWeek)
             {
                 _minSampleTime = start;
                 _maxSampleTime = start.AddDays(6);
@@ -122,7 +129,7 @@ namespace SourceGit.Models
             Total++;
 
             DateTime normalized;
-            if (Mode == StatisticsMode.ThisWeek || Mode == StatisticsMode.ThisMonth)
+            if (Mode != StatisticsMode.All)
             {
                 normalized = time.Date;
             }
@@ -198,12 +205,17 @@ namespace SourceGit.Models
         public StatisticsReport Month { get; }
         public StatisticsReport Week { get; }
 
-        public Statistics()
+        public StatisticsReport Custom { get; }
+
+        public Statistics(DateTime start = default, DateTime end = default)
         {
             var today = DateTime.Now.ToLocalTime().Date;
             var weekOffset = (7 + (int)today.DayOfWeek - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek) % 7;
             _thisWeekStart = today.AddDays(-weekOffset);
             _thisMonthStart = today.AddDays(1 - today.Day);
+
+            if (end != default)
+                Custom = new StatisticsReport(StatisticsMode.Custom, start, end);
 
             All = new StatisticsReport(StatisticsMode.All, DateTime.MinValue);
             Month = new StatisticsReport(StatisticsMode.ThisMonth, _thisMonthStart);
@@ -221,6 +233,12 @@ namespace SourceGit.Models
             }
 
             var time = DateTime.UnixEpoch.AddSeconds(timestamp).ToLocalTime().Date;
+            if (Custom != null)
+            {
+                Custom.AddCommit(time, user);
+                return;
+            }
+
             if (time >= _thisWeekStart)
                 Week.AddCommit(time, user);
 
@@ -234,6 +252,7 @@ namespace SourceGit.Models
         {
             _users.Clear();
 
+            Custom?.Complete();
             All.Complete();
             Month.Complete();
             Week.Complete();
