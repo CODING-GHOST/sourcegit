@@ -50,7 +50,7 @@ namespace SourceGit.Views
             if (endOfTagIdx > 0)
                 ver = ver.Substring(0, endOfTagIdx);
 
-            Native.OS.OpenBrowser($"https://github.com/sourcegit-org/sourcegit/releases/tag/{ver}");
+            Native.OS.OpenBrowser($"{Models.UpdatePackage.Releases}/tag/{ver}");
             e.Handled = true;
         }
 
