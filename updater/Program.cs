@@ -15,9 +15,10 @@ internal static class Program
             if (args.Length == 0)
             {
                 Console.WriteLine("正在检查 SourceGit 更新…");
-                var current = InstalledVersion(root);
+                var firstInstall = Package.Windows && !File.Exists(Path.Combine(root, Package.Main));
+                var current = firstInstall ? null : InstalledVersion(root);
                 var marker = Path.Combine(Package.Cache(root), "pending.json");
-                if (File.Exists(marker))
+                if (!firstInstall && File.Exists(marker))
                 {
                     var cached = Package.Parse(File.ReadAllText(marker));
                     var archivePath = Path.Combine(Package.Cache(root), cached.Archive);
@@ -28,11 +29,12 @@ internal static class Program
                     }
                 }
 
-                if (!File.Exists(marker))
+                // 单独复制助手时始终查询最新发布，避免安装旧缓存。
+                if (firstInstall || !File.Exists(marker))
                 {
                     var json = await Package.Client.GetStringAsync(Package.Latest);
                     var package = Package.Parse(json);
-                    if (package.Number <= current)
+                    if (current != null && package.Number <= current)
                     {
                         Console.WriteLine("已是最新版本。");
                         return 0;
@@ -83,10 +85,20 @@ internal static class Program
                 var source = Path.Combine(stage, mac ? "SourceGit.app/Contents/MacOS" : "SourceGit");
                 if (!File.Exists(Path.Combine(source, Package.Helper)) || !File.Exists(Path.Combine(source, Package.Main)))
                     throw new InvalidDataException("缺少主程序或更新程序。");
-                if (!mac && (InstalledVersion(source) != update.Number || InstalledVersion(root) >= update.Number))
+                var installing = manual && Package.Windows && !File.Exists(Path.Combine(root, Package.Main));
+                if (!mac && (InstalledVersion(source) != update.Number || (!installing && InstalledVersion(root) >= update.Number)))
                     throw new InvalidDataException("安装包版本不符或已安装新版。");
 
-                if (manual && !Confirm($"已下载 {update.Tag}。关闭 {root} 中的 SourceGit 并更新？"))
+                // 首次安装不关闭或启动任何实例。若目标目录已有同名文件，先确认覆盖。
+                if (installing && ReadVersion(Environment.ProcessPath!) >= update.Number)
+                    File.Delete(Path.Combine(source, Package.Helper));
+
+                var confirm = installing
+                    ? Directory.GetFiles(source).Any(file => File.Exists(Path.Combine(root, Path.GetFileName(file))))
+                    : manual;
+                if (confirm && !Confirm(installing
+                    ? $"安装 {update.Tag} 到 {root} 将覆盖同名文件，是否继续？"
+                    : $"已下载 {update.Tag}。关闭 {root} 中的 SourceGit 并更新？"))
                 {
                     File.Move(manifest, pending);
                     return 0;
@@ -94,17 +106,17 @@ internal static class Program
 
                 if (manual)
                     WaitForExit(int.Parse(args[2]));
-                if (!mac)
+                if (!mac && !installing)
                     CloseWindowsInstances(root);
 
-                restart = true;
+                restart = !installing;
                 if (mac)
                     ReplaceApp(app, Path.Combine(stage, "SourceGit.app"));
                 else
                     ReplaceFiles(root, source, stage);
                 File.Delete(manifest);
                 File.Delete(archive);
-                Console.WriteLine("更新完成。");
+                Console.WriteLine(installing ? $"已安装 {update.Tag} 到 {root}。" : "更新完成。");
             }
             finally
             {
@@ -142,10 +154,13 @@ internal static class Program
         }
     }
 
-    // 从当前目录的主程序读取实际版本。
-    private static Version InstalledVersion(string root)
+    // 只对已存在的主程序读取安装版本。
+    private static Version InstalledVersion(string root) => ReadVersion(Path.Combine(root, Package.Main));
+
+    // 按文件版本比较，避免同版本的安装包把独立助手换回旧实现。
+    private static Version ReadVersion(string path)
     {
-        var info = FileVersionInfo.GetVersionInfo(Path.Combine(root, Package.Main));
+        var info = FileVersionInfo.GetVersionInfo(path);
         return new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
     }
 
