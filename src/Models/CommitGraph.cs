@@ -46,6 +46,7 @@ namespace SourceGit.Models
         public class Path(int color, bool isHighlighted)
         {
             public List<Point> Points { get; } = [];
+            public bool Dashed { get; set; }
             public int Color { get; } = color;
             public bool IsHighlighted { get; } = isHighlighted;
         }
@@ -54,6 +55,7 @@ namespace SourceGit.Models
         {
             public Point Start;
             public Point Control;
+            public bool Dashed;
             public Point End;
             public int Color;
             public bool IsHighlighted;
@@ -94,6 +96,8 @@ namespace SourceGit.Models
 
             foreach (var commit in commits)
             {
+                var parents = commit.DisplayParents ?? commit.Parents;
+                var dashed = parents.Count > 0 && !commit.Parents.Contains(parents[0]);
                 PathHelper major = null;
 
                 // Update current y offset
@@ -113,9 +117,9 @@ namespace SourceGit.Models
                             major = l;
                             isHighlighted = major.IsHighlighted;
 
-                            if (commit.Parents.Count > 0)
+                            if (parents.Count > 0)
                             {
-                                major.Next = commit.Parents[0];
+                                major.Next = parents[0];
                                 major.Goto(offsetX, offsetY, halfHeight);
                             }
                             else
@@ -162,8 +166,8 @@ namespace SourceGit.Models
                             {
                                 isHighlighted = true;
                                 // Highlight first parent, other parents are dealt with later
-                                if (commit.Parents.Count > 0)
-                                    highlightExtraCommits.Add(commit.Parents[0]);
+                                if (parents.Count > 0)
+                                    highlightExtraCommits.Add(parents[0]);
                             }
                             break;
                         default: // CommitGraphHighlighting.CurrentBranchAndSelectedCommits
@@ -175,13 +179,13 @@ namespace SourceGit.Models
                             {
                                 isHighlighted = true;
                                 // Highlight first parent, other parents are dealt with later
-                                if (commit.Parents.Count > 0)
-                                    highlightExtraCommits.Add(commit.Parents[0]);
+                                if (parents.Count > 0)
+                                    highlightExtraCommits.Add(parents[0]);
                             }
                             break;
                     }
                 }
-                commit.IsHighlightedInGraph = isHighlighted;
+                commit.IsHighlightedInGraph = isHighlighted && !commit.IsAuthorContext;
 
                 // If no path found, create new curve for branch head
                 // Otherwise, create new curve for new merged commit
@@ -189,23 +193,35 @@ namespace SourceGit.Models
                 {
                     offsetX += unitWidth;
 
-                    if (commit.Parents.Count > 0)
+                    if (parents.Count > 0)
                     {
-                        major = new PathHelper(commit.Parents[0], isHighlighted, colorPicker.Next(), new Point(offsetX, offsetY));
+                        major = new PathHelper(parents[0], isHighlighted, colorPicker.Next(), new Point(offsetX, offsetY));
                         unsolved.Add(major);
                         temp.Paths.Add(major.Path);
                     }
                 }
-                else if (isHighlighted && !major.IsHighlighted && commit.Parents.Count > 0)
+                else if (isHighlighted && !major.IsHighlighted && parents.Count > 0)
                 {
                     major.Highlight();
                     temp.Paths.Add(major.Path);
                 }
 
+                // 虚实变化时在节点处拆分线段，保留车道和颜色。
+                if (major != null && parents.Count > 0 && major.Path.Dashed != dashed)
+                {
+                    if (major.Path.Points.Count == 1 && major.Path.Points[0].Y == offsetY)
+                        major.Path.Dashed = dashed;
+                    else
+                    {
+                        major.Split(isHighlighted, dashed);
+                        temp.Paths.Add(major.Path);
+                    }
+                }
+
                 // Calculate link position of this commit.
                 var position = new Point(major?.LastX ?? offsetX, offsetY);
                 var dotColor = major?.Path.Color ?? 0;
-                var anchor = new Dot() { Center = position, Color = dotColor, IsHighlighted = isHighlighted };
+                var anchor = new Dot() { Center = position, Color = dotColor, IsHighlighted = commit.IsHighlightedInGraph };
                 if (commit.IsCurrentHead)
                     anchor.Type = DotType.Head;
                 else if (commit.Parents.Count > 1)
@@ -220,10 +236,11 @@ namespace SourceGit.Models
                     if (highlighting == CommitGraphHighlighting.SelectedCommitsOnlyFirstParent)
                         isHighlighted = false;
 
-                    for (int j = 1; j < commit.Parents.Count; j++)
+                    for (int j = 1; j < parents.Count; j++)
                     {
-                        var parentHash = commit.Parents[j];
-                        var parent = unsolved.Find(x => x.Next.Equals(parentHash, StringComparison.Ordinal));
+                        var parentHash = parents[j];
+                        var skip = !commit.Parents.Contains(parentHash);
+                        var parent = unsolved.Find(x => x.Next.Equals(parentHash, StringComparison.Ordinal) && x.Path.Dashed == skip);
                         if (parent != null)
                         {
                             if (isHighlighted && !parent.IsHighlighted)
@@ -236,6 +253,7 @@ namespace SourceGit.Models
                             temp.Links.Add(new Link
                             {
                                 Start = position,
+                                Dashed = skip,
                                 End = new Point(parent.LastX, offsetY + halfHeight),
                                 Control = new Point(parent.LastX, position.Y),
                                 Color = parent.Path.Color,
@@ -248,6 +266,7 @@ namespace SourceGit.Models
 
                             // Create new curve for parent commit that not includes before
                             var l = new PathHelper(parentHash, isHighlighted, colorPicker.Next(), position, new Point(offsetX, position.Y + halfHeight));
+                            l.Path.Dashed = skip;
                             unsolved.Add(l);
                             temp.Paths.Add(l.Path);
                         }
@@ -403,12 +422,15 @@ namespace SourceGit.Models
             /// <summary>
             ///     End the current path and create a new highlighted from the end.
             /// </summary>
-            public void Highlight()
+            public void Highlight() => Split(true, Path.Dashed);
+
+            // 接续上一段的终点。
+            public void Split(bool highlighted, bool dashed)
             {
                 var color = Path.Color;
                 Add(LastX, _lastY);
 
-                Path = new Path(color, true);
+                Path = new Path(color, highlighted) { Dashed = dashed };
                 Path.Points.Add(new Point(LastX, _lastY));
                 _endY = 0;
             }

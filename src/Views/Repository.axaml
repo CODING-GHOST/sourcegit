@@ -831,11 +831,34 @@
                         </TextBlock>
                       </Border>
 
-                      <CheckBox Grid.Column="2"
-                                Margin="8,0"
-                                VerticalAlignment="Center"
-                                IsChecked="{Binding ShowOnlySelectedBranches, Mode=TwoWay}"
-                                Content="{DynamicResource Text.Repository.FilterCommits.OnlySelected}"/>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasAuthorFilters}">
+                          <Button Classes="icon_button" Width="20" Padding="0" Content="+" Click="OnChooseAuthors"
+                                  ToolTip.Tip="{DynamicResource Text.HistoryAuthors.Choose}"/>
+                          <ItemsControl ItemsSource="{Binding VisibleAuthors}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6"/>
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate DataType="m:HistoryAuthor">
+                                <CheckBox IsChecked="True" Click="OnRemoveAuthor" ToolTip.Tip="{Binding Email}">
+                                  <TextBlock Text="{Binding Name}" MaxWidth="96" TextTrimming="CharacterEllipsis"/>
+                                </CheckBox>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <Button Classes="icon_button" Content="{Binding MoreAuthors}" IsVisible="{Binding HasMoreAuthors}"
+                                  Click="OnChooseAuthors" ToolTip.Tip="{DynamicResource Text.HistoryAuthors.Choose}"/>
+                          <Button Classes="icon_button" Width="20" Padding="0" Content="×" Click="OnClearAuthors"
+                                  ToolTip.Tip="{DynamicResource Text.HistoryAuthors.Clear}"/>
+                          <Rectangle Width="1" Height="14" Fill="{DynamicResource Brush.Border2}"/>
+                        </StackPanel>
+                        <CheckBox Margin="8,0" VerticalAlignment="Center"
+                                  IsChecked="{Binding ShowOnlySelectedBranches, Mode=TwoWay}"
+                                  Content="{DynamicResource Text.Repository.FilterCommits.OnlySelected}"/>
+                      </StackPanel>
 
                       <ToggleButton Grid.Column="3"
                                     Classes="filter_expander"

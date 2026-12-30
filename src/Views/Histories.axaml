@@ -86,6 +86,10 @@
             </Style>
           </Style>
 
+          <Style Selector="DataGridRow" x:DataType="m:Commit">
+            <Setter Property="Opacity" Value="{Binding HistoryOpacity}"/>
+          </Style>
+
           <Style Selector="DataGridCell">
             <Setter Property="Template">
               <ControlTemplate>

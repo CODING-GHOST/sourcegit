@@ -28,6 +28,8 @@ namespace SourceGit.ViewModels
             set;
         } = new List<string>();
 
+        public Dictionary<string, List<Models.HistoryAuthor>> HistoryAuthors { get; set; } = new();
+
         public int ActiveIdx
         {
             get;

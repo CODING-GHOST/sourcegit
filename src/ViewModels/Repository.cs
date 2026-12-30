@@ -71,6 +71,31 @@ namespace SourceGit.ViewModels
             private set => SetProperty(ref _historyFilterMode, value);
         }
 
+        public List<Models.HistoryAuthor> AuthorFilters { get; private set; } = [];
+        public bool HasAuthorFilters => AuthorFilters.Count > 0;
+        public IEnumerable<Models.HistoryAuthor> VisibleAuthors => AuthorFilters.Take(3);
+        public string MoreAuthors => AuthorFilters.Count > 3 ? $"+{AuthorFilters.Count - 3}" : string.Empty;
+        public bool HasMoreAuthors => AuthorFilters.Count > 3;
+
+        // 以邮箱忽略大小写去重，工作区内各仓库独立保存。
+        public void SetAuthorFilters(IEnumerable<Models.HistoryAuthor> authors)
+        {
+            AuthorFilters = authors.DistinctBy(a => a.Key, StringComparer.OrdinalIgnoreCase).ToList();
+            var saved = Preferences.Instance.GetActiveWorkspace().HistoryAuthors;
+            if (HasAuthorFilters)
+                saved[FullPath] = AuthorFilters;
+            else
+                saved.Remove(FullPath);
+
+            OnPropertyChanged(nameof(AuthorFilters));
+            OnPropertyChanged(nameof(HasAuthorFilters));
+            OnPropertyChanged(nameof(VisibleAuthors));
+            OnPropertyChanged(nameof(MoreAuthors));
+            OnPropertyChanged(nameof(HasMoreAuthors));
+            Preferences.Instance.Save();
+            RefreshCommits();
+        }
+
         public bool ShowOnlySelectedBranches
         {
             get => Preferences.Instance.ShowOnlySelectedBranches;
@@ -561,6 +586,7 @@ namespace SourceGit.ViewModels
             }
 
             _historyFilterMode = _uiStates.GetHistoryFilterMode();
+            AuthorFilters = Preferences.Instance.GetActiveWorkspace().HistoryAuthors.GetValueOrDefault(FullPath) ?? [];
             _histories = new Histories(this);
             _workingCopy = new WorkingCopy(this) { CommitMessage = _uiStates.LastCommitMessage };
             _stashesPage = new StashesPage(this);
@@ -1102,7 +1128,7 @@ namespace SourceGit.ViewModels
             if (_selectedLocalBranches.SequenceEqual(local) && _selectedRemoteBranches.SequenceEqual(remote))
             {
                 if (head != null)
-                    NavigateToCommit(head, _histories.IsLoading);
+                    NavigateToHistoryHead(head, _histories.IsLoading);
 
                 return;
             }
@@ -1112,10 +1138,22 @@ namespace SourceGit.ViewModels
             if (ShowOnlySelectedBranches)
             {
                 if (head != null)
-                    NavigateToCommit(head, true);
+                    NavigateToHistoryHead(head, true);
 
                 RefreshCommits();
             }
+        }
+
+        // 分支头被作者条件隐藏时，定位到过滤后的首条记录，避免详情与列表不一致。
+        private void NavigateToHistoryHead(string head, bool delay)
+        {
+            if (!delay && HasAuthorFilters && !_histories.Commits.Exists(c => c.SHA == head))
+            {
+                if (_histories.Commits.Count > 0)
+                    _histories.SelectedCommits = [_histories.Commits[0]];
+                return;
+            }
+            NavigateToCommit(head, delay);
         }
 
         // Refresh every open repository after the shared history filter changes.
@@ -1417,6 +1455,9 @@ namespace SourceGit.ViewModels
             var token = _cancellationRefreshCommits.Token;
             var local = _selectedLocalBranches;
             var remote = _selectedRemoteBranches;
+            var limit = Preferences.Instance.MaxHistoryCommits;
+            var authors = HasAuthorFilters ? new Models.AuthorHistory(AuthorFilters, limit,
+                _uiStates.HistoryShowFlags.HasFlag(Models.HistoryShowFlags.FirstParentOnly)) : null;
             var selectedBranchParams = ShowOnlySelectedBranches
                 ? _uiStates.BuildHistoryParams_SelectedBranches(local, remote, GetSelectedBranchUpstream(local, remote, Branches))
                 : null;
@@ -1426,10 +1467,8 @@ namespace SourceGit.ViewModels
                 await Dispatcher.UIThread.InvokeAsync(() => _histories.IsLoading = true);
 
                 var builder = new StringBuilder();
-                builder
-                    .Append('-')
-                    .Append(Preferences.Instance.MaxHistoryCommits)
-                    .Append(' ');
+                if (authors == null)
+                    builder.Append('-').Append(limit).Append(' ');
 
                 if (selectedBranchParams != null)
                 {
@@ -1448,7 +1487,7 @@ namespace SourceGit.ViewModels
                 }
 
                 var commits = await new Commands.QueryCommits(FullPath, builder.ToString())
-                    .GetResultAsync()
+                    .GetResultAsync(authors, token)
                     .ConfigureAwait(false);
 
                 var merged = new HashSet<string>();
@@ -1459,10 +1498,13 @@ namespace SourceGit.ViewModels
 
                     if (c.IsMerged)
                     {
-                        foreach (var p in c.Parents)
+                        foreach (var p in c.DisplayParents ?? c.Parents)
                             merged.Add(p);
                     }
                 }
+
+                if (authors != null)
+                    commits = authors.Project(commits);
 
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -1476,7 +1518,7 @@ namespace SourceGit.ViewModels
                         BisectState = _histories.UpdateBisectInfo();
 
                         if (!string.IsNullOrEmpty(_navigateToCommitDelayed))
-                            NavigateToCommit(_navigateToCommitDelayed);
+                            NavigateToHistoryHead(_navigateToCommitDelayed, false);
                     }
 
                     _navigateToCommitDelayed = string.Empty;

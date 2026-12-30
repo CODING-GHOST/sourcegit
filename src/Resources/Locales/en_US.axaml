@@ -835,6 +835,14 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">Hide in commit graph</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">Expand Filters</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Filter in commit graph</x:String>
+  <x:String x:Key="Text.HistoryAuthors.OnlyOne" xml:space="preserve">Show only {0}</x:String>
+  <x:String x:Key="Text.HistoryAuthors.OnlyMany" xml:space="preserve">Show only selected authors ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.RemoveOne" xml:space="preserve">Remove author filter for {0}</x:String>
+  <x:String x:Key="Text.HistoryAuthors.RemoveMany" xml:space="preserve">Remove selected authors ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.AddOne" xml:space="preserve">Add {0} to author filter</x:String>
+  <x:String x:Key="Text.HistoryAuthors.AddMany" xml:space="preserve">Add selected authors ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.Choose" xml:space="preserve">Search authors or emails</x:String>
+  <x:String x:Key="Text.HistoryAuthors.Clear" xml:space="preserve">Clear author filters</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">Show only selected</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">filter(s) enabled</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">Focus on Current Branch

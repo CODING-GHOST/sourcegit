@@ -5,12 +5,12 @@ namespace SourceGit.Commands
 {
     public class QueryAuthors : Command
     {
-        public QueryAuthors(string repo)
+        public QueryAuthors(string repo, bool all = false)
         {
             WorkingDirectory = repo;
             Context = repo;
             RaiseError = false;
-            Args = "log -100000 --all --format=%aN±%aE";
+            Args = all ? "log --all --format=%aN±%aE" : "log -100000 --all --format=%aN±%aE";
         }
 
         public async Task<List<Models.User>> GetResultAsync()
@@ -25,7 +25,7 @@ namespace SourceGit.Commands
             var users = new List<Models.User>();
             while (end > 0)
             {
-                var line = rs.StdOut.Substring(start, end - start);
+                var line = rs.StdOut.Substring(start, end - start).TrimEnd('\r');
                 if (!string.IsNullOrEmpty(line) && !added.Contains(line))
                 {
                     var user = Models.User.FindOrAdd(line);

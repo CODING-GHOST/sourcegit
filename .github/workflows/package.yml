@@ -44,7 +44,7 @@ jobs:
   osx-app:
     if: inputs.platform != 'win'
     name: Package macOS
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     strategy:
       matrix:
         runtime: [osx-x64, osx-arm64]

@@ -839,6 +839,14 @@
   <x:String x:Key="Text.Repository.FilterCommits.Exclude" xml:space="preserve">在提交列表中隐藏</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Expand" xml:space="preserve">展开过滤项列表</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">使用其对提交列表过滤</x:String>
+  <x:String x:Key="Text.HistoryAuthors.OnlyOne" xml:space="preserve">只显示当前作者 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.OnlyMany" xml:space="preserve">只显示选中作者 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.RemoveOne" xml:space="preserve">取消过滤当前作者 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.RemoveMany" xml:space="preserve">移除选中作者 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.AddOne" xml:space="preserve">添加此作者到过滤 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.AddMany" xml:space="preserve">添加选中作者到过滤 ({0})</x:String>
+  <x:String x:Key="Text.HistoryAuthors.Choose" xml:space="preserve">搜索作者或邮箱</x:String>
+  <x:String x:Key="Text.HistoryAuthors.Clear" xml:space="preserve">清空作者过滤</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.OnlySelected" xml:space="preserve">只显示选中</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">个过滤项已被启用</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">专注模式

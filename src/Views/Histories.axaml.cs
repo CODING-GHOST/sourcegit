@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
@@ -790,7 +791,7 @@ namespace SourceGit.Views
 
         private void OnScrollToTopPointerPressed(object sender, PointerPressedEventArgs e)
         {
-            if (DataContext is ViewModels.Histories histories)
+            if (DataContext is ViewModels.Histories { Commits.Count: > 0 } histories)
                 CommitListContainer.ScrollIntoView(histories.Commits[0], null);
         }
 
@@ -811,18 +812,42 @@ namespace SourceGit.Views
                     commits.Add(c);
             }
 
-            if (selected.Count > 1)
-            {
-                var menu = CreateContextMenuForMultipleCommits(repo, commits);
-                menu.Open(CommitListContainer);
-            }
-            else if (selected.Count == 1)
-            {
-                var menu = CreateContextMenuForSingleCommit(repo, commits[0]);
-                menu?.Open(CommitListContainer);
-            }
+            if (commits.Count == 0)
+                return;
+
+            var menu = commits.Count > 1
+                ? CreateContextMenuForMultipleCommits(repo, commits)
+                : CreateContextMenuForSingleCommit(repo, commits[0]) ?? new ContextMenu();
+            AddAuthorMenu(menu, repo, commits);
+            menu.Open(CommitListContainer);
 
             e.Handled = true;
+        }
+
+        // 单选和多选共用作者菜单，灰色合并节点可追加其作者。
+        private void AddAuthorMenu(ContextMenu menu, ViewModels.Repository repo, List<Models.Commit> commits)
+        {
+            var authors = commits.Select(c => Models.HistoryAuthor.From(c.Author))
+                .DistinctBy(a => a.Key, StringComparer.OrdinalIgnoreCase).ToList();
+            var keys = authors.Select(a => a.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var remove = repo.AuthorFilters.Count(a => keys.Contains(a.Key)) == authors.Count;
+            var action = remove ? "Remove" : repo.HasAuthorFilters ? "Add" : "Only";
+            var label = authors.Count == 1 ? authors[0].Name : authors.Count.ToString();
+            var item = new MenuItem
+            {
+                Header = App.Text($"HistoryAuthors.{action}{(authors.Count == 1 ? "One" : "Many")}", label),
+                Icon = this.CreateMenuIcon("Icons.Filter"),
+            };
+            item.Click += (_, e) =>
+            {
+                repo.SetAuthorFilters(remove
+                    ? repo.AuthorFilters.Where(a => !keys.Contains(a.Key))
+                    : repo.AuthorFilters.Concat(authors));
+                e.Handled = true;
+            };
+            if (menu.Items.Count > 0)
+                menu.Items.Insert(0, new Separator());
+            menu.Items.Insert(0, item);
         }
 
         private async void OnCommitListDoubleTapped(object sender, TappedEventArgs e)

@@ -24,6 +24,11 @@ namespace SourceGit.Models
         public List<string> Parents { get; set; } = new();
         public List<Decorator> Decorators { get; set; } = new();
 
+        // 图形投影不修改真实父提交，比较、回滚等操作仍使用 Parents。
+        public List<string> DisplayParents { get; set; }
+        public bool IsAuthorContext { get; set; }
+        public double HistoryOpacity => IsAuthorContext ? 0.48 : 1;
+
         public bool IsMerged { get; set; } = false;
         public int Color { get; set; } = 0;
         public double LeftMargin { get; set; } = 0;

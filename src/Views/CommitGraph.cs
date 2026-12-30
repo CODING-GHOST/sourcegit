@@ -92,13 +92,15 @@ namespace SourceGit.Views
                 }
 
                 var pen = link.IsHighlighted ? Models.CommitGraph.GetPen(link.Color) : grayedPen;
-                context.DrawGeometry(null, pen, geo);
+                context.DrawGeometry(null, link.Dashed ? new Pen(pen.Brush, pen.Thickness, DashStyle.Dash) : pen, geo);
             }
 
             foreach (var line in graph.Paths)
             {
                 var last = new Point(line.Points[0].X, line.Points[0].Y * rowHeight);
                 var size = line.Points.Count;
+                if (size < 2)
+                    continue;
                 var endY = line.Points[size - 1].Y * rowHeight;
 
                 if (endY < top)
@@ -161,7 +163,7 @@ namespace SourceGit.Views
                     }
                 }
 
-                context.DrawGeometry(null, pen, geo);
+                context.DrawGeometry(null, line.Dashed ? new Pen(pen.Brush, pen.Thickness, DashStyle.Dash) : pen, geo);
             }
         }
 

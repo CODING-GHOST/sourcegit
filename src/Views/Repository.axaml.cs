@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -110,6 +111,71 @@ namespace SourceGit.Views
                 await repo.SkipMergeAsync();
 
             e.Handled = true;
+        }
+
+        // 移除点击的作者，最后一位移除后自动收起整栏。
+        private void OnRemoveAuthor(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Repository repo && sender is CheckBox { DataContext: Models.HistoryAuthor author })
+                repo.SetAuthorFilters(repo.AuthorFilters.Where(a => a != author));
+        }
+
+        // 仅清除作者条件，保留当前分支范围。
+        private void OnClearAuthors(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Repository repo)
+                repo.SetAuthorFilters([]);
+        }
+
+        // 搜索整个仓库的作者，同时允许移除已折叠的作者。
+        private async void OnChooseAuthors(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not ViewModels.Repository repo || sender is not Button button)
+                return;
+
+            var search = new TextBox { Watermark = App.Text("HistoryAuthors.Choose") };
+            var list = new ListBox { MaxHeight = 320 };
+            var panel = new StackPanel { Width = 350, Spacing = 6 };
+            panel.Children.Add(search);
+            panel.Children.Add(list);
+            var flyout = new Flyout { Content = panel };
+            flyout.ShowAt(button);
+            search.Focus();
+
+            var authors = repo.AuthorFilters.ToList();
+            // 选中的作者排在前面，搜索同时匹配名称和邮箱。
+            void RefreshAuthors()
+            {
+                var text = search.Text?.Trim() ?? string.Empty;
+                list.ItemsSource = authors.Where(a =>
+                    a.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                    a.Email.Contains(text, StringComparison.OrdinalIgnoreCase))
+                    .Select(a => new ListBoxItem
+                    {
+                        Tag = a,
+                        Content = $"{(repo.AuthorFilters.Contains(a) ? "✓ " : "")}{a.Name} <{a.Email}>",
+                    }).ToList();
+            }
+
+            search.TextChanged += (_, _) => RefreshAuthors();
+            list.SelectionChanged += (_, _) =>
+            {
+                if (list.SelectedItem is not ListBoxItem { Tag: Models.HistoryAuthor author })
+                    return;
+                flyout.Hide();
+                repo.SetAuthorFilters(repo.AuthorFilters.Contains(author)
+                    ? repo.AuthorFilters.Where(a => a != author)
+                    : repo.AuthorFilters.Append(author));
+            };
+            RefreshAuthors();
+
+            var users = await System.Threading.Tasks.Task.Run(new Commands.QueryAuthors(repo.FullPath, true).GetResultAsync);
+            if (flyout.IsOpen && DataContext == repo)
+            {
+                authors = authors.Concat(users.Select(Models.HistoryAuthor.From))
+                    .DistinctBy(a => a.Key, StringComparer.OrdinalIgnoreCase).ToList();
+                RefreshAuthors();
+            }
         }
 
         private void OnResolveInProgress(object sender, RoutedEventArgs e)

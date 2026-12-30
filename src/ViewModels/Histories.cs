@@ -112,9 +112,11 @@ namespace SourceGit.ViewModels
             get => _commits;
             set
             {
+                var previous = _commits;
+                var selection = _selectedCommits;
                 GenerateGraph(value);
                 if (SetProperty(ref _commits, value))
-                    PostCommitsChanged();
+                    PostCommitsChanged(previous, selection);
             }
         }
 
@@ -494,19 +496,20 @@ namespace SourceGit.ViewModels
             DetailContext = new RevisionCompare(_repo, commit, null);
         }
 
-        private void PostCommitsChanged()
+        // 切换作者时按原始顺序寻找距离被隐藏选中项最近的可见提交。
+        private void PostCommitsChanged(List<Models.Commit> previous, List<Models.Commit> selection)
         {
-            if (_selectedCommits.Count == 0)
+            if (selection.Count == 0)
                 return;
 
-            if (_commits.Count == 0 || _selectedCommits.Count > 20)
+            if (_commits.Count == 0 || (selection.Count > 20 && !_repo.HasAuthorFilters))
             {
                 SelectedCommits = [];
                 return;
             }
 
             var set = new HashSet<string>();
-            foreach (var c in _selectedCommits)
+            foreach (var c in selection)
                 set.Add(c.SHA);
 
             var selected = new List<Models.Commit>();
@@ -521,6 +524,25 @@ namespace SourceGit.ViewModels
                 }
             }
 
+            if (selected.Count == 0 && _repo.HasAuthorFilters && previous != null)
+            {
+                var index = previous.IndexOf(selection[0]);
+                var visible = new Dictionary<string, Models.Commit>();
+                foreach (var commit in _commits)
+                    visible[commit.SHA] = commit;
+
+                for (var distance = 1; index >= 0 && distance < previous.Count; distance++)
+                {
+                    if ((index + distance < previous.Count && visible.TryGetValue(previous[index + distance].SHA, out var next)) ||
+                        (index >= distance && visible.TryGetValue(previous[index - distance].SHA, out next)))
+                    {
+                        selected.Add(next);
+                        break;
+                    }
+                }
+                if (selected.Count == 0)
+                    selected.Add(_commits[0]);
+            }
             SelectedCommits = selected;
         }
 

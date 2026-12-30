@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SourceGit.Commands
@@ -50,7 +51,7 @@ namespace SourceGit.Commands
             _markMerged = false;
         }
 
-        public async Task<List<Models.Commit>> GetResultAsync()
+        public async Task<List<Models.Commit>> GetResultAsync(Models.AuthorHistory authors = null, CancellationToken token = default)
         {
             var commits = new List<Models.Commit>();
             try
@@ -59,6 +60,14 @@ namespace SourceGit.Commands
                 proc.StartInfo = CreateGitStartInfo(true);
                 proc.Start();
 
+                // 快速切换过滤条件或达到匹配上限时，结束本次历史查询。
+                void StopQuery()
+                {
+                    try { proc.Kill(); }
+                    catch (InvalidOperationException) { }
+                    catch (System.ComponentModel.Win32Exception) { }
+                }
+                using var registration = token.Register(StopQuery);
                 var findHead = false;
                 while (await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
                 {
@@ -74,13 +83,20 @@ namespace SourceGit.Commands
                     commit.Committer = Models.User.FindOrAdd(parts[5]);
                     commit.CommitterTime = ulong.Parse(parts[6]);
                     commit.Subject = parts[7];
-                    commits.Add(commit);
-
-                    if (!findHead && commit.IsMerged)
-                        findHead = true;
+                    findHead |= commit.IsMerged;
+                    if (authors == null)
+                        commits.Add(commit);
+                    else if (authors.Visit(commit, commits))
+                    {
+                        StopQuery();
+                        break;
+                    }
                 }
 
                 await proc.WaitForExitAsync().ConfigureAwait(false);
+
+                if (token.IsCancellationRequested)
+                    return [];
 
                 if (_markMerged && !findHead && commits.Count > 0)
                 {
@@ -100,7 +116,8 @@ namespace SourceGit.Commands
             }
             catch (Exception e)
             {
-                RaiseException($"Failed to query commits. Reason: {e.Message}");
+                if (!token.IsCancellationRequested)
+                    RaiseException($"Failed to query commits. Reason: {e.Message}");
             }
 
             return commits;
